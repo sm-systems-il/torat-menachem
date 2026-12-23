@@ -6,6 +6,7 @@
 <title>כאן בונים – ההתוועדות המרכזית לבוגרי ישיבת תות"ל נתניה</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#004f5f">
+<meta name="color-scheme" content="dark light">
 <meta property="og:title" content="כאן בונים – ההתוועדות המרכזית לבוגרי ישיבת תות״ל נתניה">
 <meta property="og:description" content="יום ראשון ב׳ בשבט ה׳תשפ״ז · 20:00 · בזאל הישיבה">
 <link rel="icon" href="logo.png">
@@ -14,6 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Suez+One&family=Heebo:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{
+    color-scheme:dark light;
     --teal:#006174; --teal-d:#004453; --teal-dd:#002f3a;
     --gold-1:#fbf0b4; --gold-2:#e6cf7c; --gold-3:#c9a24a;
     --gold-txt:#f1e4a2;
@@ -192,6 +194,8 @@
     font-size:clamp(12px,3.4vw,16px);padding:20px 8px 26px;margin:0;
   }
   [hidden]{display:none !important}
+  /* הדף כבר כהה מטבעו: מצהירים על תמיכה במצב כהה כדי שדפדפנים (סמסונג/כרום) לא "יחשיכו" אותו בכוח */
+  @media (prefers-color-scheme: dark){ html{background:var(--teal-dd)} }
   /* ---- דף מחכים לך ---- */
   .tp{min-height:100vh;min-height:100dvh;padding-bottom:10px}
   .tp .hero{padding-top:44px}
