@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#006174">
+<title>ממשק הודעות – ישיבת תורת מנחם</title>
+<link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Suez+One&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --teal:#006174; --teal-d:#004453; --teal-l:#e3efef; --teal-m:#d7ecec;
+  --gold:#c9a24a; --paper:#f4f0e2; --ink:#1f2a2e; --muted:#5d6b70; --line:#eef1f0;
+  --warn-bg:#fbf0cf; --warn:#6b5310; --red:#b3261e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:Heebo,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- כניסה ---------- */
+#login{min-height:100dvh;display:flex;align-items:center;justify-content:center;background:var(--teal);padding:32px 20px}
+.login-box{width:100%;max-width:380px;display:flex;flex-direction:column;gap:26px;color:#fff}
+.brand{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.brand-icon{width:76px;height:76px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center}
+.brand h1{margin:0;font-family:'Suez One',serif;font-weight:400;font-size:30px}
+.brand p{margin:0;color:#d7ecec;font-size:16px}
+.card{background:#fff;color:var(--ink);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.card label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+.card input{height:46px;border:1px solid #cfd9d6;border-radius:12px;padding:0 12px;font-weight:400}
+.card input[type=email]{direction:ltr;text-align:right}
+.btn-main{height:50px;border:0;border-radius:14px;background:var(--teal);color:#fff;font-size:18px;font-weight:800}
+.btn-main:disabled{opacity:.6;cursor:default}
+.err{margin:0;color:var(--red);font-size:14px;min-height:1em;text-align:center}
+.small{margin:0;font-size:13px;color:var(--muted);text-align:center}
+
+/* ---------- מבנה ---------- */
+#app{height:100dvh;display:flex;overflow:hidden}
+#listPane{width:100%;display:flex;flex-direction:column;background:#fff;min-width:0}
+#chatPane{flex:1;display:none;flex-direction:column;min-width:0;background:var(--paper)}
+#infoPane{display:none;flex-direction:column;background:var(--paper);min-width:0}
+body.v-chat #listPane{display:none} body.v-chat #chatPane{display:flex}
+body.v-info #listPane,body.v-info #chatPane{display:none} body.v-info #infoPane{display:flex;width:100%}
+@media (min-width:900px){
+  #listPane{width:370px;flex:none;border-left:1px solid #dfe6e4;display:flex!important}
+  #chatPane{display:flex!important}
+  body.v-info #infoPane{width:340px;flex:none;border-right:1px solid #dfe6e4}
+  .only-mobile{display:none!important}
+}
+
+/* ---------- רשימה ---------- */
+.list-head{background:var(--teal);color:#fff;padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px;padding-top:max(16px,env(safe-area-inset-top))}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.list-head h1{margin:0;font-size:24px;font-weight:800}
+.pill-gold{font-size:13px;background:var(--gold);color:var(--ink);font-weight:800;border-radius:999px;padding:3px 10px}
+.icon-btn{width:40px;height:40px;border:0;background:transparent;color:inherit;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.icon-btn:hover{background:rgba(255,255,255,.12)}
+.search{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:0 12px;height:42px;color:var(--muted)}
+.search input{flex:1;border:0;outline:none;background:transparent;font-size:15px;color:var(--ink);min-width:0}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:500;white-space:nowrap}
+.chip[aria-pressed=true]{background:#fff;color:var(--teal);border-color:#fff;font-weight:800}
+.chip .n{opacity:.75;margin-inline-start:4px;font-size:12px}
+#threads{flex:1;overflow-y:auto}
+.th{width:100%;display:flex;align-items:center;gap:12px;padding:12px 16px;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:right;min-height:72px}
+.th:hover{background:#f7faf9}
+.th.active{background:var(--teal-l)}
+.av{flex:none;width:46px;height:46px;border-radius:50%;background:var(--teal-l);color:var(--teal);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center}
+.th-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.th-line{display:flex;align-items:center;gap:8px}
+.th-name{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th-time{margin-inline-start:auto;font-size:12px;color:var(--muted);flex:none}
+.th-prev{flex:1;font-size:14px;color:#4d5b60;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th.unread .th-prev{color:var(--ink);font-weight:500}
+.th.unread .th-time{color:var(--teal);font-weight:700}
+.badge{flex:none;min-width:22px;height:22px;border-radius:11px;background:var(--teal);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.tag{flex:none;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.tag-yes{background:#dff1e4;color:#1d6b35}
+.tag-no{background:#f3e3e1;color:#8a2b22}
+.tag-out{background:#eceae4;color:#5d5a52}
+.tag-done{background:var(--teal-l);color:var(--teal)}
+.empty{margin:0;padding:40px 20px;text-align:center;color:var(--muted)}
+
+/* ---------- שיחה ---------- */
+.chat-head{background:var(--teal);color:#fff;display:flex;align-items:center;gap:6px;padding:8px;min-height:60px;padding-top:max(8px,env(safe-area-inset-top))}
+.who{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:transparent;color:#fff;text-align:right;padding:4px;border-radius:10px}
+.who:hover{background:rgba(255,255,255,.1)}
+.who .av{width:40px;height:40px;font-size:15px}
+.who-t{display:flex;flex-direction:column;min-width:0}
+.who-n{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-p{font-size:12px;color:#d7ecec;direction:ltr;text-align:right}
+.banner{font-size:13px;padding:7px 14px;display:flex;align-items:center;gap:6px}
+.banner.open{background:var(--teal-l);color:var(--teal-d)}
+.banner.closed{background:var(--warn-bg);color:var(--warn)}
+#msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px}
+.day{align-self:center;background:#e8e1cc;color:#4d4430;font-size:12px;border-radius:10px;padding:3px 10px;margin:8px 0 4px}
+.b{max-width:min(78%,520px);border-radius:14px;padding:7px 11px 5px;display:flex;flex-direction:column;gap:2px;box-shadow:0 1px 1px rgba(0,0,0,.06)}
+.b.in{align-self:flex-start;background:#fff;border-start-start-radius:4px}
+.b.out{align-self:flex-end;background:var(--teal-m);border-start-end-radius:4px}
+.b-text{font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.b-text a{color:var(--teal-d)}
+.b-meta{font-size:11px;color:var(--muted);display:flex;gap:4px;align-items:center;justify-content:flex-end}
+.b.in .b-meta{justify-content:flex-start}
+.tick-read{color:#1a8fb8;font-weight:800}
+.b-err{font-size:12px;color:var(--red)}
+.tpl{width:260px;padding:6px;gap:6px}
+.tpl img{width:100%;border-radius:10px;display:block;aspect-ratio:1200/630;object-fit:cover;background:var(--teal)}
+.tpl .tpl-btn{font-size:13px;color:var(--teal);font-weight:700;text-align:center;border-top:1px solid #b9d8d8;padding-top:6px}
+.composer{display:flex;align-items:flex-end;gap:8px;padding:8px;background:#f0ece0;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.composer textarea{flex:1;resize:none;border:1px solid #d8d2bd;border-radius:22px;padding:10px 14px;min-height:44px;max-height:140px;font-size:15px;line-height:1.4;background:#fff;outline:none}
+.send{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center}
+.send:disabled{opacity:.5;cursor:default}
+.closed-bar{padding:10px;background:#f0ece0;display:flex;flex-direction:column;gap:6px;align-items:stretch;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.btn-sec{height:46px;border-radius:14px;border:2px solid var(--teal);background:#fff;color:var(--teal);font-weight:800;font-size:15px}
+.btn-sec:disabled{opacity:.5;cursor:default}
+.placeholder{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);text-align:center;padding:20px}
+.placeholder b{font-family:'Suez One',serif;font-weight:400;color:var(--teal);font-size:24px}
+
+/* ---------- כרטיס בוגר ---------- */
+.info-body{flex:1;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.info-top{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.info-top .av{width:72px;height:72px;font-size:24px}
+.info-top h2{margin:0;font-size:22px}
+.info-top .ph{direction:ltr;color:var(--muted)}
+.facts{background:#fff;border-radius:14px;padding:4px 14px}
+.fact{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.fact:last-child{border-bottom:0}
+.fact span:first-child{color:var(--muted)}
+.fact span:last-child{font-weight:700;text-align:left}
+.info-body label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.info-body textarea{min-height:90px;border:1px solid #d8d2bd;border-radius:12px;padding:10px;resize:vertical;font-weight:400;background:#fff}
+.saved{font-size:12px;color:var(--muted);font-weight:400;min-height:1em}
+.btn-toggle{height:50px;border-radius:14px;font-size:16px;font-weight:800;border:2px solid var(--teal);background:#fff;color:var(--teal)}
+.btn-toggle[aria-pressed=true]{background:var(--teal);color:#fff}
+
+#toast{position:fixed;inset-inline:0;bottom:24px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+
+<!-- ===== כניסה ===== -->
+<main id="login" hidden>
+  <div class="login-box">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#006174" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg>
+      </div>
+      <h1>ממשק הודעות</h1>
+      <p>ישיבת תומכי תמימים תורת מנחם נתניה</p>
+    </div>
+    <form class="card" id="loginForm" novalidate>
+      <label>דוא"ל <input type="email" id="email" autocomplete="username" required></label>
+      <label>סיסמה <input type="password" id="password" autocomplete="current-password" required></label>
+      <button class="btn-main" id="loginBtn" type="submit">כניסה</button>
+      <p class="err" id="loginErr" role="alert"></p>
+      <p class="small">גישה למורשים בלבד</p>
+    </form>
+  </div>
+</main>
+
+<!-- ===== הממשק ===== -->
+<div id="app" hidden>
+  <section id="listPane" aria-label="רשימת שיחות">
+    <div class="list-head">
+      <div class="row-between">
+        <h1>הודעות</h1>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="pill-gold" id="unreadPill" hidden></span>
+          <button class="icon-btn" id="logoutBtn" title="יציאה" aria-label="יציאה">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17 5 12l5-5M5 12h11"/></svg>
+          </button>
+        </div>
+      </div>
+      <label class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="sr">חיפוש</span>
+        <input type="search" id="search" placeholder="חיפוש לפי שם או טלפון" autocomplete="off">
+      </label>
+      <div class="chips" id="chips" role="toolbar" aria-label="סינון"></div>
+    </div>
+    <div id="threads" role="list"></div>
+  </section>
+
+  <section id="chatPane" aria-label="שיחה">
+    <div class="placeholder" id="noChat">
+      <b>ממשק הודעות</b>
+      <span>בחר שיחה מהרשימה</span>
+    </div>
+    <div id="chatWrap" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="chat-head">
+        <button class="icon-btn only-mobile" id="backBtn" aria-label="חזרה לרשימה">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <button class="who" id="whoBtn" title="פרטי הבוגר">
+          <span class="av" id="chatAv"></span>
+          <span class="who-t"><span class="who-n" id="chatName"></span><span class="who-p" id="chatPhone"></span></span>
+        </button>
+        <span id="chatTag"></span>
+      </div>
+      <div id="banner"></div>
+      <div id="msgs" aria-live="polite"></div>
+      <form class="composer" id="composer" hidden>
+        <label class="sr" for="draft">הודעה</label>
+        <textarea id="draft" rows="1" placeholder="כתוב הודעה…"></textarea>
+        <button class="send" id="sendBtn" type="submit" aria-label="שליחה">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 20.4 3 12l17.6-8.4V10L8 12l12.6 2z"/></svg>
+        </button>
+      </form>
+      <div class="closed-bar" id="closedBar" hidden>
+        <button class="btn-sec" id="tplBtn" type="button">שליחת ההזמנה שוב (תבנית)</button>
+        <p class="small" id="tplNote">תבנית היא הודעה בתשלום. כשהבוגר יענה, אפשר יהיה לכתוב לו חופשי 24 שעות.</p>
+      </div>
+    </div>
+  </section>
+
+  <aside id="infoPane" aria-label="פרטי הבוגר">
+    <div class="chat-head">
+      <button class="icon-btn" id="infoBack" aria-label="סגירה">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+      <strong style="font-size:17px">פרטי הבוגר</strong>
+    </div>
+    <div class="info-body" id="infoBody"></div>
+  </aside>
+</div>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+// ====== הגדרות ======
+const SUPABASE_URL = 'https://jueifzkfgmkotgbbfrcf.supabase.co';
+const SUPABASE_KEY = '__SUPABASE_ANON_KEY__';   // מפתח ציבורי (anon / publishable)
+const WINDOW_MS = 24 * 60 * 60 * 1000;
+const TZ = 'Asia/Jerusalem';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const S = { threads: [], filter: 'chats', q: '', cur: null, msgs: [], channel: null, reloadT: 0 };
+
+const FILTERS = [
+  { id: 'chats',   label: 'שיחות',        test: t => !!t.last_in_at },
+  { id: 'unread',  label: 'לא נקראו',      test: t => t.unread > 0 },
+  { id: 'open',    label: 'לא טופלו',      test: t => !!t.last_in_at && !t.handled && !t.opted_out },
+  { id: 'yes',     label: 'אישרו הגעה',    test: t => t.rsvp === 'מגיע' },
+  { id: 'no',      label: 'לא מגיעים',     test: t => t.rsvp === 'לא מגיע' },
+  { id: 'optout',  label: 'הסרה',         test: t => t.opted_out },
+  { id: 'all',     label: 'כל הנמענים',    test: () => true },
+];
+
+// ====== עזר ======
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function linkify(s) {
+  return esc(s).replace(/\bhttps?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+}
+const nameOf = t => (t && (t.name || t.wa_name)) || (t ? fmtPhone(t.phone) : '');
+function initials(n) {
+  const p = String(n || '').replace(/[^\p{L}\s]/gu, '').trim().split(/\s+/).filter(Boolean);
+  return p.length ? (p[0][0] + (p[1] ? p[1][0] : '')) : '#';
+}
+function fmtPhone(p) {
+  p = String(p || '');
+  if (p.startsWith('972') && p.length === 12) return '0' + p.slice(3, 5) + '-' + p.slice(5, 8) + '-' + p.slice(8);
+  return '+' + p;
+}
+const dKey = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(d);
+const hm = d => new Intl.DateTimeFormat('he-IL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(d);
+function shortTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso), now = new Date();
+  if (dKey(d) === dKey(now)) return hm(d);
+  if (dKey(d) === dKey(new Date(now - 864e5))) return 'אתמול';
+  return new Intl.DateTimeFormat('he-IL', { timeZone: TZ, day: 'numeric', month: 'numeric' }).format(d);
+}
+function dayLabel(d) {
+  const now = new Date();
+  if (dKey(d) === dKey(now)) return 'היום';
+  if (dKey(d) === dKey(new Date(now - 864e5))) return 'אתמול';
+  return new Intl.DateTimeFormat('he-IL', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+}
+function fullTime(iso) {
+  return iso ? new Intl.DateTimeFormat('he-IL', { timeZone: TZ, day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '';
+}
+function tagOf(t) {
+  if (t.opted_out) return ['הוסר', 'tag-out'];
+  if (t.rsvp === 'מגיע') return ['מגיע', 'tag-yes'];
+  if (t.rsvp === 'לא מגיע') return ['לא מגיע', 'tag-no'];
+  if (t.handled) return ['טופל', 'tag-done'];
+  return null;
+}
+const tagHtml = t => { const g = tagOf(t); return g ? `<span class="tag ${g[1]}">${g[0]}</span>` : ''; };
+const STATUS_HE = { pending: 'נשלח לשרת', sent: 'נשלח', delivered: 'נמסר', read: 'נקרא', failed: 'נכשל' };
+function tick(st) {
+  if (st === 'read') return '<span class="tick-read" title="נקרא">✓✓</span>';
+  if (st === 'delivered') return '<span title="נמסר">✓✓</span>';
+  if (st === 'sent') return '<span title="נשלח">✓</span>';
+  if (st === 'failed') return '<span style="color:var(--red)" title="נכשל">⚠</span>';
+  return '<span title="נשלח לשרת">🕓</span>';
+}
+function preview(t) {
+  if (t.last_type === 'template' && t.last_direction === 'out') return '📨 הזמנה נשלחה';
+  const b = t.last_body || '';
+  return (t.last_direction === 'out' ? 'אתה: ' : '') + b;
+}
+function windowLeft(t) {
+  if (!t || !t.last_in_at) return 0;
+  return Math.max(0, new Date(t.last_in_at).getTime() + WINDOW_MS - Date.now());
+}
+function fmtLeft(ms) {
+  const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+  return h ? `${h} שעות${m ? ' ו-' + m + ' דק׳' : ''}` : `${m} דקות`;
+}
+let toastT;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 4000);
+}
+function setView(v) {
+  document.body.classList.remove('v-list', 'v-chat', 'v-info');
+  document.body.classList.add('v-' + v);
+}
+
+// ====== כניסה ======
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('loginBtn'); btn.disabled = true; $('loginErr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+  btn.disabled = false;
+  if (error) $('loginErr').textContent = 'הדוא"ל או הסיסמה לא נכונים';
+});
+$('logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); });
+
+let started = false;
+sb.auth.onAuthStateChange((ev, session) => {
+  if (session) { if (!started) start(); }
+  else { started = false; stop(); $('app').hidden = true; $('login').hidden = false; }
+});
+
+async function start() {
+  started = true;
+  const { data: me } = await sb.from('wa_admins').select('user_id').maybeSingle();
+  if (!me) {
+    await sb.auth.signOut();
+    $('loginErr').textContent = 'למשתמש הזה אין הרשאה לממשק';
+    return;
+  }
+  $('login').hidden = true; $('app').hidden = false;
+  setView('list');
+  renderChips();
+  await loadThreads();
+  subscribe();
+}
+function stop() {
+  if (S.channel) { sb.removeChannel(S.channel); S.channel = null; }
+  S.cur = null; S.threads = []; S.msgs = [];
+}
+
+// ====== נתונים ======
+async function loadThreads() {
+  const { data, error } = await sb.from('wa_threads').select('*').order('last_at', { ascending: false }).limit(2000);
+  if (error) { toast('שגיאה בטעינת השיחות'); console.error(error); return; }
+  S.threads = data || [];
+  if (S.cur) S.cur = S.threads.find(t => t.phone === S.cur.phone) || S.cur;
+  renderChips(); renderThreads();
+  if (S.cur) { renderHead(); renderBottom(); if (document.body.classList.contains('v-info')) renderInfo(); }
+}
+function reloadSoon() { clearTimeout(S.reloadT); S.reloadT = setTimeout(loadThreads, 400); }
+
+function subscribe() {
+  S.channel = sb.channel('inbox')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'wa_messages' }, p => {
+      const m = p.new;
+      if (m && S.cur && m.phone === S.cur.phone) {
+        const i = S.msgs.findIndex(x => x.id === m.id);
+        if (i >= 0) S.msgs[i] = m; else S.msgs.push(m);
+        S.msgs.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+        renderMsgs(i < 0);
+        if (m.direction === 'in' && p.eventType === 'INSERT') markRead();
+      }
+      reloadSoon();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'wa_contacts' }, reloadSoon)
+    .subscribe();
+}
+// גיבוי: רענון כל דקה (למקרה שהחיבור נפל), ורענון כשחוזרים ללשונית
+setInterval(() => { if (started) { loadThreads(); if (S.cur) renderBottom(); } }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && started) { loadThreads(); if (S.cur) markRead(); } });
+
+// ====== רשימה ======
+function visibleThreads() {
+  const f = FILTERS.find(x => x.id === S.filter);
+  const q = S.q.trim().toLowerCase();
+  const qd = q.replace(/\D/g, '');
+  return S.threads.filter(t => {
+    if (q) {
+      const hay = [t.name, t.wa_name, t.code].join(' ').toLowerCase();
+      const ph = String(t.phone), ph0 = ph.startsWith('972') ? '0' + ph.slice(3) : ph;
+      return hay.includes(q) || (qd.length >= 3 && (ph.includes(qd) || ph0.includes(qd)));
+    }
+    return f.test(t);
+  });
+}
+function renderChips() {
+  $('chips').innerHTML = FILTERS.map(f => {
+    const n = S.threads.filter(f.test).length;
+    return `<button class="chip" data-f="${f.id}" aria-pressed="${S.filter === f.id}">${f.label}<span class="n">${n}</span></button>`;
+  }).join('');
+  const unread = S.threads.reduce((a, t) => a + (t.unread || 0), 0);
+  const unreadChats = S.threads.filter(t => t.unread > 0).length;
+  $('unreadPill').hidden = !unreadChats;
+  $('unreadPill').textContent = unreadChats + ' חדשות';
+  document.title = (unread ? `(${unread}) ` : '') + 'ממשק הודעות – ישיבת תורת מנחם';
+}
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  S.filter = b.dataset.f; S.q = ''; $('search').value = '';
+  renderChips(); renderThreads();
+});
+$('search').addEventListener('input', e => { S.q = e.target.value; renderThreads(); });
+
+function renderThreads() {
+  const list = visibleThreads();
+  if (!list.length) {
+    $('threads').innerHTML = `<p class="empty">${S.threads.length ? 'לא נמצאו שיחות' : 'עדיין אין הודעות'}</p>`;
+    return;
+  }
+  $('threads').innerHTML = list.slice(0, 600).map(t => {
+    const n = nameOf(t);
+    return `<button class="th${t.unread ? ' unread' : ''}${S.cur && S.cur.phone === t.phone ? ' active' : ''}" data-p="${esc(t.phone)}" role="listitem">
+      <span class="av" aria-hidden="true">${esc(initials(n))}</span>
+      <span class="th-body">
+        <span class="th-line"><span class="th-name">${esc(n)}</span>${tagHtml(t)}<span class="th-time">${shortTime(t.last_at)}</span></span>
+        <span class="th-line"><span class="th-prev">${esc(preview(t))}</span>${t.unread ? `<span class="badge" aria-label="${t.unread} לא נקראו">${t.unread}</span>` : ''}</span>
+      </span></button>`;
+  }).join('');
+}
+$('threads').addEventListener('click', e => {
+  const b = e.target.closest('.th'); if (!b) return;
+  openChat(b.dataset.p);
+});
+
+// ====== שיחה ======
+async function openChat(phone) {
+  S.cur = S.threads.find(t => t.phone === phone) || { phone };
+  S.msgs = [];
+  $('noChat').hidden = true; $('chatWrap').hidden = false;
+  setView(document.body.classList.contains('v-info') && matchMedia('(min-width:900px)').matches ? 'info' : 'chat');
+  if (document.body.classList.contains('v-info')) renderInfo();
+  renderHead(); renderBottom(); renderThreads();
+  $('msgs').innerHTML = '<p class="empty">טוען…</p>';
+  const { data, error } = await sb.from('wa_messages').select('*').eq('phone', phone).order('created_at').limit(1000);
+  if (S.cur.phone !== phone) return;
+  if (error) { toast('שגיאה בטעינת השיחה'); return; }
+  S.msgs = data || [];
+  renderMsgs(true);
+  markRead();
+  if (matchMedia('(min-width:900px)').matches) $('draft').focus();
+}
+async function markRead() {
+  if (!S.cur || document.hidden) return;
+  const t = S.cur;
+  t.unread = 0; renderThreads(); renderChips();
+  await sb.from('wa_contacts').update({ last_read_at: new Date().toISOString() }).eq('phone', t.phone);
+}
+function renderHead() {
+  const t = S.cur, n = nameOf(t);
+  $('chatAv').textContent = initials(n);
+  $('chatName').textContent = n;
+  $('chatPhone').textContent = fmtPhone(t.phone);
+  $('chatTag').innerHTML = tagHtml(t);
+}
+function renderBottom() {
+  const t = S.cur; if (!t) return;
+  const left = windowLeft(t);
+  if (left > 0) {
+    $('banner').className = 'banner open';
+    $('banner').innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> אפשר לענות בחופשיות עוד ${fmtLeft(left)}`;
+    $('composer').hidden = false; $('closedBar').hidden = true;
+  } else {
+    $('banner').className = 'banner closed';
+    $('banner').textContent = t.last_in_at ? 'חלון 24 השעות נסגר: אפשר לשלוח רק תבנית מאושרת' : 'הבוגר עוד לא כתב: אפשר לשלוח רק תבנית מאושרת';
+    $('composer').hidden = true; $('closedBar').hidden = false;
+    const blocked = t.opted_out || !t.code;
+    $('tplBtn').disabled = blocked;
+    $('tplNote').textContent = t.opted_out ? 'הבוגר ביקש הסרה, ולכן לא שולחים לו תבניות.'
+      : !t.code ? 'למספר הזה אין קוד אישי ברשימה, ולכן אי אפשר לשלוח לו את ההזמנה.'
+      : 'תבנית היא הודעה בתשלום. כשהבוגר יענה, אפשר יהיה לכתוב לו חופשי 24 שעות.';
+  }
+}
+function renderMsgs(scroll) {
+  const box = $('msgs');
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  let html = '', lastDay = '';
+  if (!S.msgs.length) html = '<p class="empty">אין הודעות בשיחה הזו</p>';
+  for (const m of S.msgs) {
+    const d = new Date(m.created_at), k = dKey(d);
+    if (k !== lastDay) { html += `<div class="day">${dayLabel(d)}</div>`; lastDay = k; }
+    const meta = `<span class="b-meta">${hm(d)}${m.direction === 'out' ? ' ' + tick(m.status) : ''}</span>`;
+    const err = m.status === 'failed' && m.error ? `<span class="b-err">${esc(m.error)}</span>` : '';
+    if (m.type === 'template' && m.direction === 'out') {
+      const first = m.body || (S.cur && S.cur.first_name) || '';
+      const isInvite = !m.template || m.template === 'hazmana1';
+      html += isInvite
+        ? `<div class="b out tpl"><img src="../invite.jpg" alt="תמונת ההזמנה" loading="lazy">
+            <span class="b-text">בוגר ישיבתנו היקר ${esc(first)} שיחי', "נתנייתי" זה מושג… מחכים לך ביום ראשון ב' בשבט בשעה 20:00 בזאַל הישיבה, הצטרף אלינו!</span>
+            <span class="tpl-btn">לאישור הגעה</span>${err}${meta}</div>`
+        : `<div class="b out"><span class="b-text">📨 תבנית: ${esc(m.template)}</span>${err}${meta}</div>`;
+    } else {
+      html += `<div class="b ${m.direction}"><span class="b-text">${linkify(m.body || '')}</span>${err}${meta}</div>`;
+    }
+  }
+  box.innerHTML = html;
+  if (scroll || nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+// שליחה
+const draft = $('draft');
+function autoGrow() { draft.style.height = 'auto'; draft.style.height = Math.min(draft.scrollHeight, 140) + 'px'; }
+draft.addEventListener('input', autoGrow);
+draft.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(min-width:900px)').matches) {
+    e.preventDefault(); $('composer').requestSubmit();
+  }
+});
+$('composer').addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = draft.value.trim(); if (!text || !S.cur) return;
+  $('sendBtn').disabled = true;
+  const r = await callSend({ phone: S.cur.phone, text });
+  $('sendBtn').disabled = false;
+  if (r.ok) { draft.value = ''; autoGrow(); draft.focus(); }
+});
+$('tplBtn').addEventListener('click', async () => {
+  const t = S.cur; if (!t) return;
+  if (!confirm(`לשלוח שוב את ההזמנה ל${nameOf(t)}?\nזו הודעת תבנית בתשלום.`)) return;
+  $('tplBtn').disabled = true;
+  await callSend({ phone: t.phone, kind: 'template' });
+  $('tplBtn').disabled = false;
+});
+async function callSend(body) {
+  const { data, error } = await sb.functions.invoke('wa-send', { body });
+  let res = data;
+  if (error) {
+    try { res = await error.context.json(); } catch { res = { ok: false, error: 'השליחה נכשלה' }; }
+  }
+  if (!res || !res.ok) { toast((res && res.error) || 'השליחה נכשלה'); return { ok: false }; }
+  // ההודעה תופיע דרך העדכון בזמן אמת; ליתר ביטחון טוענים שוב
+  setTimeout(async () => {
+    if (!S.cur || S.cur.phone !== body.phone) return;
+    const { data } = await sb.from('wa_messages').select('*').eq('phone', body.phone).order('created_at').limit(1000);
+    if (data && S.cur && S.cur.phone === body.phone) { S.msgs = data; renderMsgs(true); }
+  }, 1500);
+  return { ok: true };
+}
+
+$('backBtn').addEventListener('click', () => { setView('list'); S.cur = null; renderThreads(); });
+
+// ====== כרטיס בוגר ======
+$('whoBtn').addEventListener('click', () => { setView('info'); renderInfo(); });
+$('infoBack').addEventListener('click', () => setView('chat'));
+
+function renderInfo() {
+  const t = S.cur; if (!t) return;
+  const n = nameOf(t);
+  const invite = S.msgs.find(m => m.type === 'template' && m.direction === 'out');
+  const inviteTxt = invite ? `${STATUS_HE[invite.status] || 'נשלח'}${invite.status === 'failed' && invite.error ? ' – ' + invite.error : ''}` : 'לא נשלחה';
+  const rsvpTxt = t.rsvp ? `${t.rsvp}${t.rsvp_source ? ' (' + t.rsvp_source + ')' : ''}` : 'עוד לא';
+  const facts = [
+    ['אישור הגעה', rsvpTxt],
+    ['ההזמנה', inviteTxt],
+    ['שם בוואטסאפ', t.wa_name || '—'],
+    ['אזור', t.region || '—'],
+    ['רשימת תפוצה', t.opted_out ? 'ביקש הסרה' + (t.opted_out_at ? ' ' + fullTime(t.opted_out_at) : '') : 'פעיל'],
+  ];
+  $('infoBody').innerHTML = `
+    <div class="info-top"><span class="av" aria-hidden="true">${esc(initials(n))}</span><h2>${esc(n)}</h2><span class="ph">${esc(fmtPhone(t.phone))}</span></div>
+    <div class="facts">${facts.map(f => `<div class="fact"><span>${f[0]}</span><span>${esc(f[1])}</span></div>`).join('')}</div>
+    <label>הערה פנימית <span class="saved" id="noteSaved"></span>
+      <textarea id="note" placeholder="רק הצוות רואה את ההערה">${esc(t.note || '')}</textarea></label>
+    <button class="btn-toggle" id="handledBtn" aria-pressed="${!!t.handled}">${t.handled ? 'טופל ✓ (לחיצה לביטול)' : 'סימון השיחה כטופלה'}</button>`;
+  $('note').addEventListener('change', async e => {
+    const v = e.target.value.trim();
+    const { error } = await sb.from('wa_contacts').update({ note: v || null, updated_at: new Date().toISOString() }).eq('phone', t.phone);
+    $('noteSaved').textContent = error ? 'לא נשמר' : 'נשמר ✓';
+    if (!error) t.note = v;
+  });
+  $('handledBtn').addEventListener('click', async () => {
+    const v = !t.handled;
+    const { error } = await sb.from('wa_contacts').update({ handled: v }).eq('phone', t.phone);
+    if (error) { toast('לא נשמר'); return; }
+    t.handled = v; renderInfo(); renderHead(); renderThreads(); renderChips();
+  });
+}
+</script>
+</body>
+</html>
