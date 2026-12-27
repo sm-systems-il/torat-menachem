@@ -7,7 +7,13 @@
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#006174">
 <title>ממשק הודעות – ישיבת תורת מנחם</title>
-<link rel="icon" href="../logo.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="הודעות תות&quot;ל">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Suez+One&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -174,6 +180,9 @@ body.v-info #listPane,body.v-info #chatPane{display:none} body.v-info #infoPane{
         <h1>הודעות</h1>
         <div style="display:flex;align-items:center;gap:6px">
           <span class="pill-gold" id="unreadPill" hidden></span>
+          <button class="icon-btn" id="installBtn" title="התקנה בטלפון" aria-label="התקנה בטלפון" hidden>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          </button>
           <button class="icon-btn" id="logoutBtn" title="יציאה" aria-label="יציאה">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17 5 12l5-5M5 12h11"/></svg>
           </button>
@@ -560,6 +569,18 @@ async function callSend(body) {
   }, 1500);
   return { ok: true };
 }
+
+// ====== התקנה כאפליקציה ======
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installBtn').hidden = false; });
+window.addEventListener('appinstalled', () => { installEvt = null; $('installBtn').hidden = true; toast('האפליקציה הותקנה ✓'); });
+$('installBtn').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  await installEvt.userChoice;
+  installEvt = null; $('installBtn').hidden = true;
+});
 
 $('backBtn').addEventListener('click', () => { setView('list'); S.cur = null; renderThreads(); });
 
