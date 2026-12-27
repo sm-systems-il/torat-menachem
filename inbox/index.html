@@ -195,6 +195,7 @@ body.v-info #listPane,body.v-info #chatPane{display:none} body.v-info #infoPane{
       </label>
       <div class="chips" id="chips" role="toolbar" aria-label="סינון"></div>
     </div>
+    <div id="offline" class="banner closed" hidden>מתחבר לעדכונים בזמן אמת…</div>
     <div id="threads" role="list"></div>
   </section>
 
@@ -253,7 +254,7 @@ const TZ = 'Asia/Jerusalem';
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
-const S = { threads: [], filter: 'chats', q: '', cur: null, msgs: [], channel: null, reloadT: 0 };
+const S = { threads: [], filter: 'chats', q: '', cur: null, msgs: [], channel: null, reloadT: 0, live: false };
 
 const FILTERS = [
   { id: 'chats',   label: 'שיחות',        test: t => !!t.last_in_at },
@@ -381,26 +382,66 @@ async function loadThreads() {
   renderChips(); renderThreads();
   if (S.cur) { renderHead(); renderBottom(); if (document.body.classList.contains('v-info')) renderInfo(); }
 }
-function reloadSoon() { clearTimeout(S.reloadT); S.reloadT = setTimeout(loadThreads, 400); }
+function reloadSoon(ms = 1500) { clearTimeout(S.reloadT); S.reloadT = setTimeout(loadThreads, ms); }
+
+// מכניס הודעה לשיחה הפתוחה (מחליף טיוטה זמנית אם יש)
+function mergeMsg(m) {
+  let i = S.msgs.findIndex(x => x.id === m.id || (m.wa_id && x.wa_id === m.wa_id));
+  const isNew = i < 0;
+  if (isNew) S.msgs.push(m); else S.msgs[i] = { ...S.msgs[i], ...m };
+  S.msgs.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  return isNew;
+}
+
+// עדכון מיידי של שורת השיחה ברשימה, בלי לחכות לשרת
+function bumpThread(m, isInsert) {
+  let t = S.threads.find(x => x.phone === m.phone);
+  if (!t) { reloadSoon(200); return; }
+  if (isInsert) {
+    t.last_body = m.body; t.last_type = m.type; t.last_template = m.template;
+    t.last_direction = m.direction; t.last_status = m.status; t.last_at = m.created_at;
+    if (m.direction === 'in') {
+      t.last_in_at = m.created_at; t.handled = false;
+      const viewing = S.cur && S.cur.phone === m.phone && !document.hidden;
+      if (!viewing) t.unread = (t.unread || 0) + 1;
+    }
+    S.threads.splice(S.threads.indexOf(t), 1); S.threads.unshift(t);
+  } else if (t.last_at === m.created_at) t.last_status = m.status;
+  renderChips(); renderThreads();
+  if (S.cur && S.cur.phone === m.phone) { S.cur = t; renderBottom(); }
+}
 
 function subscribe() {
   S.channel = sb.channel('inbox')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'wa_messages' }, p => {
-      const m = p.new;
-      if (m && S.cur && m.phone === S.cur.phone) {
-        const i = S.msgs.findIndex(x => x.id === m.id);
-        if (i >= 0) S.msgs[i] = m; else S.msgs.push(m);
-        S.msgs.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-        renderMsgs(i < 0);
+      const m = p.new; if (!m || !m.phone) return;
+      if (S.cur && m.phone === S.cur.phone) {
+        const isNew = mergeMsg(m);
+        renderMsgs(isNew);
         if (m.direction === 'in' && p.eventType === 'INSERT') markRead();
       }
+      bumpThread(m, p.eventType === 'INSERT');
       reloadSoon();
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'wa_contacts' }, reloadSoon)
-    .subscribe();
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'wa_contacts' }, () => reloadSoon())
+    .subscribe(status => {
+      S.live = status === 'SUBSCRIBED';
+      $('offline').hidden = S.live;
+      if (S.live) loadThreads();
+    });
 }
-// גיבוי: רענון כל דקה (למקרה שהחיבור נפל), ורענון כשחוזרים ללשונית
+// גיבוי: אם החיבור החי נפל – רענון כל 10 שניות; אחרת פעם בדקה
+setInterval(() => { if (started && !S.live && !document.hidden) { loadThreads(); refreshOpenChat(); } }, 10000);
 setInterval(() => { if (started) { loadThreads(); if (S.cur) renderBottom(); } }, 60000);
+async function refreshOpenChat() {
+  if (!S.cur) return;
+  const phone = S.cur.phone;
+  const { data } = await sb.from('wa_messages').select('*').eq('phone', phone).order('created_at').limit(1000);
+  if (!data || !S.cur || S.cur.phone !== phone) return;
+  const pending = S.msgs.filter(x => String(x.id).startsWith('tmp-') && !data.some(d => d.wa_id && d.wa_id === x.wa_id));
+  S.msgs = data.concat(pending);
+  renderMsgs(false);
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden && started) { loadThreads(); if (S.cur) markRead(); } });
 
 // ====== רשימה ======
@@ -539,13 +580,27 @@ draft.addEventListener('keydown', e => {
     e.preventDefault(); $('composer').requestSubmit();
   }
 });
-$('composer').addEventListener('submit', async e => {
+let tmpN = 0;
+$('composer').addEventListener('submit', e => {
   e.preventDefault();
   const text = draft.value.trim(); if (!text || !S.cur) return;
-  $('sendBtn').disabled = true;
-  const r = await callSend({ phone: S.cur.phone, text });
-  $('sendBtn').disabled = false;
-  if (r.ok) { draft.value = ''; autoGrow(); draft.focus(); }
+  const phone = S.cur.phone;
+  // מציגים את ההודעה מיד, ושולחים ברקע
+  const tmp = { id: 'tmp-' + (++tmpN), phone, direction: 'out', type: 'text', body: text,
+                status: 'pending', created_at: new Date().toISOString() };
+  S.msgs.push(tmp); renderMsgs(true);
+  bumpThread(tmp, true);
+  draft.value = ''; autoGrow(); draft.focus();
+  callSend({ phone, text }).then(r => {
+    if (r.ok) tmp.wa_id = r.id;
+    else { tmp.status = 'failed'; tmp.error = r.error + ' – ההודעה לא נשלחה'; }
+    if (S.cur && S.cur.phone === phone) {
+      // אם ההודעה האמיתית כבר הגיעה מהשרת – מוחקים את הזמנית
+      const real = S.msgs.find(x => x !== tmp && r.id && x.wa_id === r.id);
+      if (real) S.msgs = S.msgs.filter(x => x !== tmp);
+      renderMsgs(false);
+    }
+  });
 });
 $('tplBtn').addEventListener('click', async () => {
   const t = S.cur; if (!t) return;
@@ -560,14 +615,10 @@ async function callSend(body) {
   if (error) {
     try { res = await error.context.json(); } catch { res = { ok: false, error: 'השליחה נכשלה' }; }
   }
-  if (!res || !res.ok) { toast((res && res.error) || 'השליחה נכשלה'); return { ok: false }; }
-  // ההודעה תופיע דרך העדכון בזמן אמת; ליתר ביטחון טוענים שוב
-  setTimeout(async () => {
-    if (!S.cur || S.cur.phone !== body.phone) return;
-    const { data } = await sb.from('wa_messages').select('*').eq('phone', body.phone).order('created_at').limit(1000);
-    if (data && S.cur && S.cur.phone === body.phone) { S.msgs = data; renderMsgs(true); }
-  }, 1500);
-  return { ok: true };
+  if (!res || !res.ok) { const er = (res && res.error) || 'השליחה נכשלה'; toast(er); return { ok: false, error: er }; }
+  // ההודעה האמיתית מגיעה בעדכון החי; אם החיבור החי לא פעיל – טוענים שוב
+  if (!S.live) setTimeout(refreshOpenChat, 1200);
+  return { ok: true, id: res.id };
 }
 
 // ====== התקנה כאפליקציה ======

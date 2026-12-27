@@ -1,7 +1,7 @@
 // Service worker – ממשק ההודעות
 // טוען תמיד מהרשת (כדי לקבל גרסה עדכנית), ושומר עותק לטעינה מהירה כשאין קליטה.
 // בקשות ל-Supabase לא נשמרות לעולם.
-const CACHE = 'inbox-v1';
+const CACHE = 'inbox-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', '../invite.jpg'];
 
 self.addEventListener('install', e => {
