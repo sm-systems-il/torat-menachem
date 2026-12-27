@@ -54,10 +54,13 @@ button{cursor:pointer}
 #infoPane{display:none;flex-direction:column;background:var(--paper);min-width:0}
 body.v-chat #listPane{display:none} body.v-chat #chatPane{display:flex}
 body.v-info #listPane,body.v-info #chatPane{display:none} body.v-info #infoPane{display:flex;width:100%}
+#campPane{display:none;flex-direction:column;background:var(--paper);min-width:0;flex:1}
+body.v-camp #listPane,body.v-camp #chatPane,body.v-camp #infoPane{display:none} body.v-camp #campPane{display:flex;width:100%}
 @media (min-width:900px){
   #listPane{width:370px;flex:none;border-left:1px solid #dfe6e4;display:flex!important}
   #chatPane{display:flex!important}
   body.v-info #infoPane{width:340px;flex:none;border-right:1px solid #dfe6e4}
+  body.v-camp #chatPane{display:none!important} body.v-camp #campPane{width:auto}
   .only-mobile{display:none!important}
 }
 
@@ -147,6 +150,45 @@ body.v-info #listPane,body.v-info #chatPane{display:none} body.v-info #infoPane{
 .btn-toggle{height:50px;border-radius:14px;font-size:16px;font-weight:800;border:2px solid var(--teal);background:#fff;color:var(--teal)}
 .btn-toggle[aria-pressed=true]{background:var(--teal);color:#fff}
 
+/* ---------- שליחה שיווקית ---------- */
+.tpl-tag{font-size:12px;color:var(--teal);font-weight:700}
+.camp-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;max-width:820px;width:100%;margin:0 auto}
+.sec{background:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sec h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+.sec h3 .num{width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;font-size:14px;display:inline-flex;align-items:center;justify-content:center}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+.fld select,.fld input,.fld textarea{height:44px;border:1px solid #cfd9d6;border-radius:12px;padding:0 10px;font-weight:400;background:#fff;min-width:0}
+.fld textarea{height:auto;min-height:110px;padding:10px;resize:vertical;direction:ltr;text-align:right}
+.fld input[type=url]{direction:ltr;text-align:left}
+.hint{margin:0;font-size:13px;color:var(--muted);font-weight:400}
+.seg{display:flex;background:var(--teal-l);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 6px;font-weight:700;color:var(--teal);font-size:14px}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+.preview{background:#e7f0ee;border-radius:14px;padding:10px;display:flex;justify-content:flex-start}
+.preview .b{max-width:320px;box-shadow:none}
+.preview .var{background:#fbf0cf;color:var(--warn);border-radius:4px;padding:0 3px;font-weight:700}
+.count-box{background:var(--teal-l);color:var(--teal-d);border-radius:12px;padding:12px;font-size:15px;line-height:1.6}
+.count-box b{font-size:20px}
+.row-btns{display:flex;gap:10px;flex-wrap:wrap}
+.row-btns>*{flex:1;min-width:150px}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--teal)}
+.camp-card{background:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.camp-card .t{font-weight:800;font-size:16px}
+.camp-card .sub{font-size:13px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}
+.stats div{background:#f6f8f7;border-radius:10px;padding:6px 2px;font-size:12px;color:var(--muted)}
+.stats b{display:block;font-size:18px;color:var(--ink)}
+.bar{height:8px;background:#e5ebe9;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);width:0;transition:width .3s}
+.st-pill{font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px}
+.st-done{background:#dff1e4;color:#1d6b35}.st-sending{background:var(--warn-bg);color:var(--warn)}.st-paused{background:#eceae4;color:#5d5a52}
+.fails{font-size:13px;display:flex;flex-direction:column;gap:4px;max-height:240px;overflow:auto}
+.fails div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+.linkbtn{border:0;background:none;color:var(--teal);font-weight:700;padding:0;text-decoration:underline;font-size:13px}
+
 #toast{position:fixed;inset-inline:0;bottom:24px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 </style>
 </head>
@@ -180,6 +222,9 @@ body.v-info #listPane,body.v-info #chatPane{display:none} body.v-info #infoPane{
         <h1>הודעות</h1>
         <div style="display:flex;align-items:center;gap:6px">
           <span class="pill-gold" id="unreadPill" hidden></span>
+          <button class="icon-btn" id="campBtn" title="שליחת הודעות" aria-label="שליחת הודעות">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          </button>
           <button class="icon-btn" id="installBtn" title="התקנה בטלפון" aria-label="התקנה בטלפון" hidden>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
           </button>
@@ -229,6 +274,17 @@ body.v-info #listPane,body.v-info #chatPane{display:none} body.v-info #infoPane{
         <p class="small" id="tplNote">תבנית היא הודעה בתשלום. כשהבוגר יענה, אפשר יהיה לכתוב לו חופשי 24 שעות.</p>
       </div>
     </div>
+  </section>
+
+  <section id="campPane" aria-label="שליחת הודעות">
+    <div class="chat-head">
+      <button class="icon-btn" id="campBack" aria-label="חזרה">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+      <strong style="font-size:17px;flex:1" id="campTitle">שליחת הודעות</strong>
+      <button class="pill-gold" id="campNew" style="border:0;font-size:14px;padding:7px 14px">+ שליחה חדשה</button>
+    </div>
+    <div class="camp-body" id="campBody"></div>
   </section>
 
   <aside id="infoPane" aria-label="פרטי הבוגר">
@@ -334,7 +390,7 @@ function toast(msg) {
   clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 4000);
 }
 function setView(v) {
-  document.body.classList.remove('v-list', 'v-chat', 'v-info');
+  document.body.classList.remove('v-list', 'v-chat', 'v-info', 'v-camp');
   document.body.classList.add('v-' + v);
 }
 
@@ -556,13 +612,19 @@ function renderMsgs(scroll) {
     const meta = `<span class="b-meta">${hm(d)}${m.direction === 'out' ? ' ' + tick(m.status) : ''}</span>`;
     const err = m.status === 'failed' && m.error ? `<span class="b-err">${esc(m.error)}</span>` : '';
     if (m.type === 'template' && m.direction === 'out') {
-      const first = m.body || (S.cur && S.cur.first_name) || '';
       const isInvite = !m.template || m.template === 'hazmana1';
-      html += isInvite
-        ? `<div class="b out tpl"><img src="../invite.jpg" alt="תמונת ההזמנה" loading="lazy">
-            <span class="b-text">בוגר ישיבתנו היקר ${esc(first)} שיחי', "נתנייתי" זה מושג… מחכים לך ביום ראשון ב' בשבט בשעה 20:00 בזאַל הישיבה, הצטרף אלינו!</span>
-            <span class="tpl-btn">לאישור הגעה</span>${err}${meta}</div>`
-        : `<div class="b out"><span class="b-text">📨 תבנית: ${esc(m.template)}</span>${err}${meta}</div>`;
+      const short = !m.body || m.body.length <= 25;   // בהזמנות הישנות נשמר רק השם הפרטי
+      if (isInvite) {
+        const first = (short ? m.body : '') || (S.cur && S.cur.first_name) || '';
+        const text = short
+          ? `בוגר ישיבתנו היקר ${esc(first)} שיחי', "נתנייתי" זה מושג… מחכים לך ביום ראשון ב' בשבט בשעה 20:00 בזאַל הישיבה, הצטרף אלינו!`
+          : linkify(m.body);
+        html += `<div class="b out tpl"><img src="../invite.jpg" alt="תמונת ההזמנה" loading="lazy">
+            <span class="b-text">${text}</span><span class="tpl-btn">לאישור הגעה</span>${err}${meta}</div>`;
+      } else {
+        html += `<div class="b out tpl"><span class="tpl-tag">📨 ${esc(m.template)}</span>
+            <span class="b-text">${m.body ? linkify(m.body) : ''}</span>${err}${meta}</div>`;
+      }
     } else {
       html += `<div class="b ${m.direction}"><span class="b-text">${linkify(m.body || '')}</span>${err}${meta}</div>`;
     }
@@ -672,5 +734,490 @@ function renderInfo() {
   });
 }
 </script>
+<script>
+'use strict';
+// =====================================================================
+// שליחה שיווקית
+// =====================================================================
+const C = {
+  templates: null, contacts: null, tpl: null, src: 'list',
+  file: null,            // { headers:[], rows:[[...]] }
+  fileCols: { phone: -1, name: -1 },
+  manual: '', filter: 'all', region: '',
+  map: {},               // key -> { src:'first'|'name'|'code'|'text'|'col', val }
+  media: '', fallback: 'בוגר', limit: 250, skip: true, name: '',
+  running: null, dryT: 0, lastDry: null,
+};
+const VAR_RE = /\{\{\s*([\w]+)\s*\}\}/g;
+const varsIn = t => { const out = []; String(t || '').replace(VAR_RE, (_, k) => { if (!out.includes(k)) out.push(k); }); return out; };
+
+function campInvoke(body) {
+  return sb.functions.invoke('wa-campaign', { body }).then(async ({ data, error }) => {
+    if (!error) return data;
+    try { return await error.context.json(); } catch { return { ok: false, error: 'שגיאת תקשורת' }; }
+  });
+}
+function normPhone(raw) {
+  const s = String(raw ?? '').trim(), d = s.replace(/\D/g, '');
+  if (!d) return '';
+  let p = d;
+  if (!(s.startsWith('+') || d.startsWith('972'))) {
+    if (d.startsWith('0') && d.length === 10) p = '972' + d.slice(1);
+    else if (d.startsWith('5') && d.length === 9) p = '972' + d;
+  }
+  return /^[0-9]{8,15}$/.test(p) ? p : '';
+}
+
+// ---------- ניווט ----------
+$('campBtn').addEventListener('click', () => openCampHome());
+$('campBack').addEventListener('click', () => {
+  if (C.running) { toast('השליחה רצה – אפשר לעצור אותה קודם'); return; }
+  if ($('campBody').dataset.view === 'new') return openCampHome();
+  setView(S.cur ? 'chat' : 'list');
+});
+$('campNew').addEventListener('click', () => { if (!C.running) openCampNew(); });
+window.addEventListener('beforeunload', e => { if (C.running) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- היסטוריית שליחות ----------
+async function openCampHome() {
+  setView('camp');
+  $('campTitle').textContent = 'שליחת הודעות';
+  $('campNew').hidden = false;
+  const body = $('campBody'); body.dataset.view = 'home';
+  body.innerHTML = '<p class="empty">טוען…</p>';
+  const { data, error } = await sb.from('wa_campaign_stats').select('*').order('created_at', { ascending: false }).limit(50);
+  if (body.dataset.view !== 'home') return;
+  if (error) { body.innerHTML = '<p class="empty">שגיאה בטעינה. האם הורץ הקובץ 3-campaigns.sql?</p>'; return; }
+  if (!data.length) {
+    body.innerHTML = `<div class="placeholder"><b>עוד לא נשלחו הודעות מכאן</b><span>לחץ על "שליחה חדשה" כדי לשלוח תבנית לרשימה</span></div>`;
+    return;
+  }
+  body.innerHTML = data.map(campCard).join('');
+}
+function campCard(c) {
+  const pct = c.total ? Math.round((c.sent + c.failed) / c.total * 100) : 0;
+  const st = { done: ['הסתיימה', 'st-done'], sending: ['בתהליך', 'st-sending'], paused: ['נעצרה', 'st-paused'] }[c.status] || [c.status, 'st-paused'];
+  const canResume = c.status !== 'done' && c.queued > 0;
+  return `<div class="camp-card" data-id="${c.id}">
+    <div class="row-between"><span class="t">${esc(c.name)}</span><span class="st-pill ${st[1]}">${st[0]}</span></div>
+    <span class="sub">תבנית ${esc(c.template)} · ${fullTime(c.created_at)} · ${c.total} נמענים</span>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="stats">
+      <div><b>${c.sent}</b>נשלחו</div><div><b>${c.delivered}</b>נמסרו</div><div><b>${c.read}</b>נקראו</div>
+      <div><b>${c.replied}</b>ענו</div><div><b style="color:${c.failed ? 'var(--red)' : 'inherit'}">${c.failed}</b>נכשלו</div>
+    </div>
+    <div class="row-between">
+      ${c.failed ? `<button class="linkbtn" data-fails="${c.id}">למי זה נכשל ולמה</button>` : '<span></span>'}
+      ${canResume ? `<button class="btn-sec" style="height:38px;padding:0 14px" data-resume="${c.id}">המשך שליחה (${c.queued} נותרו)</button>` : ''}
+    </div>
+    <div class="fails" id="fails-${c.id}" hidden></div>
+  </div>`;
+}
+$('campBody').addEventListener('click', async e => {
+  const f = e.target.closest('[data-fails]');
+  if (f) {
+    const id = f.dataset.fails, box = $('fails-' + id);
+    if (!box.hidden) { box.hidden = true; return; }
+    const { data: rs } = await sb.from('wa_campaign_recipients').select('phone,name,error,status,wa_id').eq('campaign_id', id).limit(5000);
+    const ids = (rs || []).filter(r => r.wa_id).map(r => r.wa_id);
+    const late = {};
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data: ms } = await sb.from('wa_messages').select('wa_id,status,error').in('wa_id', ids.slice(i, i + 200)).eq('status', 'failed');
+      (ms || []).forEach(m => late[m.wa_id] = m.error || 'נכשל');
+    }
+    const list = (rs || []).filter(r => r.status === 'failed' || late[r.wa_id]);
+    box.innerHTML = list.map(r => `<div><span>${esc(r.name || '')} <span style="direction:ltr;color:var(--muted)">${esc(fmtPhone(r.phone))}</span></span><span style="color:var(--red)">${esc(r.error || late[r.wa_id] || '')}</span></div>`).join('') || '<div>אין</div>';
+    box.hidden = false;
+    return;
+  }
+  const r = e.target.closest('[data-resume]');
+  if (r && !C.running) {
+    const id = Number(r.dataset.resume);
+    if (!confirm('להמשיך את השליחה הזו?')) return;
+    runCampaign(id, null);
+  }
+});
+
+// ---------- שליחה חדשה ----------
+async function openCampNew() {
+  setView('camp');
+  $('campTitle').textContent = 'שליחה חדשה';
+  $('campNew').hidden = true;
+  const body = $('campBody'); body.dataset.view = 'new';
+  body.innerHTML = '<p class="empty">טוען תבניות…</p>';
+  const [tr, cr] = await Promise.all([
+    C.templates ? Promise.resolve({ ok: true, templates: C.templates }) : campInvoke({ action: 'templates' }),
+    sb.from('wa_contacts').select('phone,name,first_name,code,region,rsvp,opted_out').limit(10000),
+  ]);
+  if (body.dataset.view !== 'new') return;
+  if (!tr || !tr.ok) { body.innerHTML = `<p class="empty">${esc((tr && tr.error) || 'לא הצלחתי לטעון תבניות')}<br>האם פונקציית wa-campaign הותקנה?</p>`; return; }
+  C.templates = tr.templates; C.contacts = cr.data || [];
+  if (!C.tpl || !C.templates.some(t => t.name === C.tpl.name && t.language === C.tpl.language)) C.tpl = C.templates[0] || null;
+  renderNew();
+}
+
+function tplParts(t) {
+  const comps = (t && t.components) || [];
+  const header = comps.find(c => c.type === 'HEADER');
+  const bodyC = comps.find(c => c.type === 'BODY');
+  const footer = comps.find(c => c.type === 'FOOTER');
+  const btns = (comps.find(c => c.type === 'BUTTONS') || {}).buttons || [];
+  const keys = [];
+  if (header && header.format === 'TEXT') varsIn(header.text).forEach(k => keys.push({ key: 'h:' + k, label: `כותרת {{${k}}}`, where: 'header', k }));
+  if (bodyC) varsIn(bodyC.text).forEach(k => keys.push({ key: 'b:' + k, label: `גוף ההודעה {{${k}}}`, where: 'body', k }));
+  btns.forEach((b, i) => { if (b.type === 'URL' && varsIn(b.url).length) keys.push({ key: 'u:' + i, label: `כפתור "${b.text}"`, where: 'button', i }); });
+  return { header, body: bodyC, footer, btns, keys, named: t && t.parameter_format === 'NAMED' };
+}
+
+function defaultMap(t, parts) {
+  const m = {};
+  parts.keys.forEach((v, idx) => {
+    if (v.where === 'button') m[v.key] = { src: 'code', val: '' };
+    else m[v.key] = { src: idx === 0 ? 'first' : 'text', val: '' };
+  });
+  return m;
+}
+
+function renderNew() {
+  const t = C.tpl, P = tplParts(t);
+  if (!Object.keys(C.map).length || C.map.__tpl !== (t && t.name)) {
+    C.map = defaultMap(t, P); C.map.__tpl = t && t.name;
+    C.media = (t && t.name === 'hazmana1') ? new URL('../invite.jpg', location.href).href
+      : ((P.header && P.header.example && P.header.example.header_handle && P.header.example.header_handle[0]) || '');
+  }
+  const opts = C.templates.map((x, i) => `<option value="${i}" ${x === t ? 'selected' : ''}>${esc(x.name)} (${esc(x.language)}${x.category === 'MARKETING' ? ' · שיווקית' : x.category === 'UTILITY' ? ' · שירות' : ''})</option>`).join('');
+  const regions = [...new Set(C.contacts.map(c => c.region).filter(Boolean))].sort();
+  const colOpts = (C.file ? C.file.headers : []).map((h, i) => ({ v: 'col:' + i, l: 'עמודה: ' + (h || ('#' + (i + 1))) }));
+  const srcOpts = [{ v: 'first', l: 'שם פרטי' }, { v: 'name', l: 'שם מלא' }, { v: 'code', l: 'קוד אישי (מהרשימה)' }, { v: 'text', l: 'טקסט קבוע' }]
+    .concat(C.src === 'file' ? colOpts : []);
+  const media = P.header && ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(P.header.format) ? P.header.format : '';
+
+  $('campBody').innerHTML = `
+  <div class="sec">
+    <h3><span class="num">1</span>תבנית</h3>
+    ${C.templates.length ? `<label class="fld">איזו הודעה לשלוח<select id="cTpl">${opts}</select></label>` : '<p class="hint">אין תבניות מאושרות בחשבון.</p>'}
+    <p class="hint">אפשר לשלוח רק תבניות שאושרו ב-Meta. תבנית חדשה שתאושר תופיע כאן לבד.</p>
+  </div>
+
+  <div class="sec">
+    <h3><span class="num">2</span>למי לשלוח</h3>
+    <div class="seg" role="group" aria-label="מקור הנמענים">
+      <button data-src="list" aria-pressed="${C.src === 'list'}">מהרשימה</button>
+      <button data-src="file" aria-pressed="${C.src === 'file'}">קובץ Excel</button>
+      <button data-src="manual" aria-pressed="${C.src === 'manual'}">מספרים ידניים</button>
+    </div>
+    ${C.src === 'list' ? `
+      <p class="hint">רשימת הבוגרים שמסונכרנת מהגיליון "בוגרים - קובץ ראשי".</p>
+      <div class="grid2">
+        <label class="fld">סינון<select id="cFilter">
+          <option value="all" ${C.filter === 'all' ? 'selected' : ''}>כל הבוגרים ברשימה</option>
+          <option value="norsvp" ${C.filter === 'norsvp' ? 'selected' : ''}>מי שעוד לא אישר הגעה</option>
+          <option value="yes" ${C.filter === 'yes' ? 'selected' : ''}>מי שאישר הגעה</option>
+          <option value="no" ${C.filter === 'no' ? 'selected' : ''}>מי שאמר שלא מגיע</option>
+        </select></label>
+        <label class="fld">אזור<select id="cRegion"><option value="">כל האזורים</option>${regions.map(r => `<option ${C.region === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
+      </div>` : ''}
+    ${C.src === 'file' ? `
+      <label class="fld">קובץ Excel או CSV<input type="file" id="cFile" accept=".xlsx,.xls,.csv"></label>
+      <p class="hint">שורה ראשונה = כותרות. אפשר גם להוריד מ-Google Sheets: קובץ ← הורדה ← Excel.</p>
+      ${C.file ? `<div class="grid2">
+        <label class="fld">עמודת הטלפון<select id="cColPhone">${C.file.headers.map((h, i) => `<option value="${i}" ${C.fileCols.phone === i ? 'selected' : ''}>${esc(h || '#' + (i + 1))}</option>`).join('')}</select></label>
+        <label class="fld">עמודת השם<select id="cColName"><option value="-1">(אין)</option>${C.file.headers.map((h, i) => `<option value="${i}" ${C.fileCols.name === i ? 'selected' : ''}>${esc(h || '#' + (i + 1))}</option>`).join('')}</select></label>
+      </div><p class="hint">בקובץ ${C.file.rows.length} שורות.</p>` : ''}` : ''}
+    ${C.src === 'manual' ? `
+      <label class="fld">מספרי טלפון (כל מספר בשורה, או מופרדים בפסיק)<textarea id="cManual" placeholder="0501234567&#10;0527654321">${esc(C.manual)}</textarea></label>` : ''}
+    <p class="hint">מי שביקש הסרה מסונן תמיד, וכל מספר מקבל הודעה אחת בלבד.</p>
+  </div>
+
+  ${(P.keys.length || media) ? `<div class="sec">
+    <h3><span class="num">3</span>מה ייכנס במשתנים</h3>
+    ${media ? `<label class="fld">קישור ל${media === 'IMAGE' ? 'תמונה' : media === 'VIDEO' ? 'סרטון' : 'קובץ'} שבראש ההודעה<input type="url" id="cMedia" value="${esc(C.media)}" placeholder="https://..."></label>` : ''}
+    ${P.keys.map(v => {
+      const cur = C.map[v.key] || { src: 'text', val: '' };
+      return `<div class="grid2">
+        <label class="fld">${esc(v.label)}<select data-map="${v.key}">${srcOpts.map(o => `<option value="${o.v}" ${cur.src === o.v ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select></label>
+        ${cur.src === 'text' ? `<label class="fld">הטקסט<input data-mapval="${v.key}" value="${esc(cur.val)}"></label>` : '<span></span>'}
+      </div>`;
+    }).join('')}
+    ${P.keys.some(v => ['first', 'name'].includes((C.map[v.key] || {}).src)) ? `<label class="fld">מילה במקום שם, למי שאין שם<input id="cFallback" value="${esc(C.fallback)}"></label>` : ''}
+  </div>` : ''}
+
+  <div class="sec">
+    <h3><span class="num">${(P.keys.length || media) ? 4 : 3}</span>תצוגה מקדימה ושליחה</h3>
+    <div class="preview" id="cPreview"></div>
+    <div class="grid2">
+      <label class="fld">שם לשליחה (בשבילך)<input id="cName" value="${esc(C.name)}" placeholder="למשל: תזכורת ראשונה"></label>
+      <label class="fld">כמה לשלוח עכשיו<input id="cLimit" type="number" min="1" max="5000" value="${C.limit}"></label>
+    </div>
+    <p class="hint">כל עוד העסק לא מאומת ב-Meta, אפשר לשלוח עד 250 אנשים שונים ביממה.</p>
+    <label class="chk"><input type="checkbox" id="cSkip" ${C.skip ? 'checked' : ''}> לדלג על מי שכבר קיבל את התבנית הזו</label>
+    <div class="count-box" id="cCount">מחשב…</div>
+    <div class="grid2" style="align-items:end">
+      <label class="fld">שליחת בדיקה למספר שלך<input id="cTest" type="tel" placeholder="05X-XXXXXXX" style="direction:ltr;text-align:right"></label>
+      <button class="btn-sec" id="cTestBtn" type="button">שליחת בדיקה</button>
+    </div>
+    <button class="btn-main" id="cGo" type="button" disabled>התחלת שליחה</button>
+    <div id="cProgress"></div>
+  </div>`;
+  bindNew(); updatePreview(); dryRunSoon(50);
+}
+
+function bindNew() {
+  const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+  on('cTpl', 'change', e => { C.tpl = C.templates[Number(e.target.value)]; C.map = {}; renderNew(); });
+  document.querySelectorAll('[data-src]').forEach(b => b.addEventListener('click', () => { C.src = b.dataset.src; renderNew(); }));
+  on('cFilter', 'change', e => { C.filter = e.target.value; dryRunSoon(); });
+  on('cRegion', 'change', e => { C.region = e.target.value; dryRunSoon(); });
+  on('cManual', 'input', e => { C.manual = e.target.value; dryRunSoon(); });
+  on('cColPhone', 'change', e => { C.fileCols.phone = Number(e.target.value); dryRunSoon(); });
+  on('cColName', 'change', e => { C.fileCols.name = Number(e.target.value); updatePreview(); dryRunSoon(); });
+  on('cFile', 'change', e => loadFile(e.target.files[0]));
+  on('cMedia', 'input', e => { C.media = e.target.value.trim(); });
+  on('cFallback', 'input', e => { C.fallback = e.target.value; updatePreview(); dryRunSoon(); });
+  on('cName', 'input', e => { C.name = e.target.value; });
+  on('cLimit', 'input', e => { C.limit = Math.max(1, parseInt(e.target.value, 10) || 1); dryRunSoon(); });
+  on('cSkip', 'change', e => { C.skip = e.target.checked; dryRunSoon(); });
+  document.querySelectorAll('[data-map]').forEach(sel => sel.addEventListener('change', () => {
+    C.map[sel.dataset.map] = { src: sel.value, val: (C.map[sel.dataset.map] || {}).val || '' }; renderNew();
+  }));
+  document.querySelectorAll('[data-mapval]').forEach(inp => inp.addEventListener('input', () => {
+    C.map[inp.dataset.mapval].val = inp.value; updatePreview(); dryRunSoon();
+  }));
+  on('cTestBtn', 'click', sendTest);
+  on('cGo', 'click', startSend);
+}
+
+// ---------- קובץ ----------
+let xlsxLoading = null;
+function loadXlsxLib() {
+  if (window.XLSX) return Promise.resolve();
+  if (!xlsxLoading) xlsxLoading = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    sc.onload = res; sc.onerror = () => { xlsxLoading = null; rej(); };
+    document.head.appendChild(sc);
+  });
+  return xlsxLoading;
+}
+async function loadFile(f) {
+  if (!f) return;
+  try {
+    await loadXlsxLib();
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }).filter(r => r.some(v => String(v).trim()));
+    if (rows.length < 2) { toast('הקובץ ריק או שאין בו שורות מתחת לכותרות'); return; }
+    const headers = rows[0].map(h => String(h).trim());
+    C.file = { headers, rows: rows.slice(1) };
+    const find = re => headers.findIndex(h => re.test(h));
+    let ph = find(/טלפון|נייד|פלאפון|סלולרי|phone|mobile|tel/i);
+    if (ph < 0) ph = headers.findIndex((_, i) => C.file.rows.slice(0, 20).filter(r => normPhone(r[i])).length >= 10 || C.file.rows.slice(0, 20).every(r => normPhone(r[i])));
+    C.fileCols = { phone: Math.max(0, ph), name: find(/שם|name/i) };
+    C.map = { ...C.map }; renderNew();
+  } catch (e) {
+    console.error(e); toast('לא הצלחתי לקרוא את הקובץ');
+  }
+}
+
+// ---------- בניית רשימת הנמענים ----------
+function baseRecipients() {
+  if (C.src === 'list') {
+    return C.contacts.filter(c => !c.opted_out && (c.name || c.code)).filter(c =>
+      (C.filter === 'all') || (C.filter === 'norsvp' && !c.rsvp) || (C.filter === 'yes' && c.rsvp === 'מגיע') || (C.filter === 'no' && c.rsvp === 'לא מגיע'))
+      .filter(c => !C.region || c.region === C.region)
+      .map(c => ({ phone: c.phone, name: c.name || '', first: c.first_name || '', code: c.code || '', cols: [] }));
+  }
+  const byPhone = new Map(C.contacts.map(c => [c.phone, c]));
+  if (C.src === 'file') {
+    if (!C.file) return [];
+    return C.file.rows.map(r => {
+      const phone = normPhone(r[C.fileCols.phone]);
+      const known = byPhone.get(phone) || {};
+      const name = C.fileCols.name >= 0 ? String(r[C.fileCols.name] || '').trim() : (known.name || '');
+      return { phone, rawPhone: r[C.fileCols.phone], name, first: '', code: known.code || '', cols: r };
+    });
+  }
+  return C.manual.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean).map(x => {
+    const phone = normPhone(x), known = byPhone.get(phone) || {};
+    return { phone, rawPhone: x, name: known.name || '', first: known.first_name || '', code: known.code || '', cols: [] };
+  });
+}
+function valueFor(rec, m) {
+  const firstOf = () => rec.first || String(rec.name || '').trim().split(/\s+/)[0] || '';
+  let v = '';
+  if (!m || m.src === 'text') v = (m && m.val) || '';
+  else if (m.src === 'first') v = firstOf() || C.fallback;
+  else if (m.src === 'name') v = String(rec.name || '').trim() || C.fallback;
+  else if (m.src === 'code') v = rec.code;
+  else if (m.src.startsWith('col:')) v = rec.cols[Number(m.src.slice(4))];
+  return String(v ?? '').replace(/[\n\t]+/g, ' ').replace(/ {4,}/g, '   ').trim();
+}
+// בונה את הפרמטרים ל-Meta ואת הטקסט כפי שהנמען יראה. מחזיר null אם חסר ערך
+function buildFor(rec) {
+  const t = C.tpl, P = tplParts(t), comps = [];
+  const pv = (v, k) => P.named ? { type: 'text', parameter_name: k, text: v } : { type: 'text', text: v };
+  let missing = false;
+  const val = key => { const v = valueFor(rec, C.map[key]); if (!v) missing = missing || key; return v; };
+  if (P.header) {
+    if (P.header.format === 'TEXT') {
+      const ks = varsIn(P.header.text);
+      if (ks.length) comps.push({ type: 'header', parameters: ks.map(k => pv(val('h:' + k), k)) });
+    } else if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(P.header.format)) {
+      if (!C.media) missing = missing || 'media';
+      const typ = P.header.format.toLowerCase();
+      comps.push({ type: 'header', parameters: [{ type: typ, [typ]: { link: C.media } }] });
+    }
+  }
+  let text = P.body ? P.body.text : '';
+  if (P.body) {
+    const ks = varsIn(P.body.text);
+    const vals = {};
+    ks.forEach(k => vals[k] = val('b:' + k));
+    if (ks.length) comps.push({ type: 'body', parameters: ks.map(k => pv(vals[k], k)) });
+    text = text.replace(VAR_RE, (_, k) => vals[k] ?? '');
+  }
+  P.btns.forEach((b, i) => {
+    if (b.type === 'URL' && varsIn(b.url).length) comps.push({ type: 'button', sub_type: 'url', index: String(i), parameters: [{ type: 'text', text: val('u:' + i) }] });
+  });
+  return missing ? { missing } : { components: comps, body: text };
+}
+function missLabel(key) {
+  if (key === 'media') return 'קישור לתמונה';
+  const v = tplParts(C.tpl).keys.find(x => x.key === key);
+  const m = C.map[key] || {};
+  const src = { first: 'שם פרטי', name: 'שם', code: 'קוד אישי', text: 'טקסט' }[m.src] || (m.src && m.src.startsWith('col:') ? 'ערך בעמודה' : '');
+  return (v ? v.label : key) + (src ? ` (${src})` : '');
+}
+function finalRecipients() {
+  const out = []; let missing = 0, invalid = 0; const why = {};
+  for (const r of baseRecipients()) {
+    if (!r.phone) { invalid++; continue; }
+    const b = buildFor(r);
+    if (b.missing) { missing++; why[b.missing] = (why[b.missing] || 0) + 1; continue; }
+    out.push({ phone: r.phone, name: r.name || null, components: b.components, body: b.body });
+  }
+  const missingText = Object.keys(why).map(k => `${why[k]} בלי ${missLabel(k)}`).join(', ');
+  return { list: out, missing, invalid, missingText };
+}
+
+// ---------- תצוגה מקדימה ----------
+function updatePreview() {
+  const el = $('cPreview'); if (!el) return;
+  const t = C.tpl; if (!t) { el.innerHTML = ''; return; }
+  const P = tplParts(t);
+  const sample = baseRecipients().find(r => r.phone) || { phone: '', name: 'ישראל ישראלי', first: 'ישראל', code: 'abc123', cols: [] };
+  const show = (txt, prefix) => esc(txt).replace(/\{\{\s*([\w]+)\s*\}\}/g, (_, k) => {
+    const key = prefix === 'b' ? 'b:' + k : 'h:' + k;
+    const v = valueFor(sample, C.map[key]);
+    return `<span class="var">${esc(v || '{{' + k + '}}')}</span>`;
+  });
+  let html = '<div class="b out tpl">';
+  if (P.header) {
+    if (P.header.format === 'IMAGE' && C.media) html += `<img src="${esc(C.media)}" alt="">`;
+    else if (P.header.format === 'TEXT') html += `<strong>${show(P.header.text, 'h')}</strong>`;
+    else if (P.header.format !== 'TEXT') html += `<span class="tpl-tag">[${esc(P.header.format)}]</span>`;
+  }
+  if (P.body) html += `<span class="b-text">${show(P.body.text, 'b')}</span>`;
+  if (P.footer) html += `<span class="b-meta" style="justify-content:flex-start">${esc(P.footer.text)}</span>`;
+  P.btns.forEach(b => html += `<span class="tpl-btn">${esc(b.text)}</span>`);
+  el.innerHTML = html + '</div>';
+}
+
+// ---------- ספירה ----------
+function dryRunSoon(ms = 600) { clearTimeout(C.dryT); C.dryT = setTimeout(dryRun, ms); updatePreview(); }
+async function dryRun() {
+  const box = $('cCount'), go = $('cGo'); if (!box || !C.tpl) return;
+  const { list, missing, invalid, missingText } = finalRecipients();
+  if (!list.length) {
+    box.innerHTML = 'אין נמענים' + (missing ? `<br><span style="font-size:13px">חסר ערך: ${esc(missingText)}</span>` : '') + (invalid ? `<br><span style="font-size:13px">${invalid} מספרים לא תקינים</span>` : '');
+    go.disabled = true; return;
+  }
+  box.textContent = 'מחשב…'; go.disabled = true;
+  const r = await campInvoke({ action: 'create', dry_run: true, template: C.tpl.name, language: C.tpl.language,
+    skip_received: C.skip, limit: C.limit, recipients: list.map(x => ({ phone: x.phone })) });
+  if (!$('cCount')) return;
+  if (!r || !r.ok) { box.textContent = (r && r.error) || 'שגיאה בחישוב'; return; }
+  C.lastDry = r;
+  const sk = r.skipped || {}, notes = [];
+  if (sk.optout) notes.push(`${sk.optout} ביקשו הסרה`);
+  if (sk.received) notes.push(`${sk.received} כבר קיבלו את התבנית`);
+  if (sk.dup) notes.push(`${sk.dup} כפולים`);
+  if (invalid + (sk.invalid || 0)) notes.push(`${invalid + (sk.invalid || 0)} מספרים לא תקינים`);
+  if (missing) notes.push(`חסר ערך: ${esc(missingText)}`);
+  box.innerHTML = `ישלחו עכשיו: <b>${r.count}</b> הודעות` +
+    (r.remaining ? `<br>יישארו לפעם הבאה: ${r.remaining}` : '') +
+    (notes.length ? `<br><span style="font-size:13px">לא ישלחו: ${notes.join(' · ')}</span>` : '');
+  go.disabled = !r.count;
+  go.textContent = r.count ? `התחלת שליחה ל-${r.count}` : 'התחלת שליחה';
+}
+
+// ---------- בדיקה ----------
+async function sendTest() {
+  const phone = normPhone($('cTest').value);
+  if (!phone) { toast('מספר הבדיקה לא תקין'); return; }
+  const { list } = finalRecipients();
+  const sample = list[0] || (() => { const b = buildFor({ phone, name: '', first: '', code: '', cols: [] }); return b.missing ? null : b; })();
+  if (!sample) { toast('חסר ערך באחד המשתנים – אי אפשר לבנות הודעה'); return; }
+  $('cTestBtn').disabled = true;
+  const r = await campInvoke({ action: 'create', template: C.tpl.name, language: C.tpl.language, skip_received: false, source: 'test',
+    name: 'בדיקה – ' + C.tpl.name, recipients: [{ phone, name: 'בדיקה', components: sample.components, body: sample.body }] });
+  if (r && r.ok) {
+    const x = await campInvoke({ action: 'run', id: r.id });
+    toast(x && x.ok && x.sent ? 'הודעת הבדיקה נשלחה ✓' : ((x && x.error) || 'הבדיקה נכשלה'));
+  } else toast((r && r.error) || 'הבדיקה נכשלה');
+  $('cTestBtn').disabled = false;
+}
+
+// ---------- שליחה ----------
+async function startSend() {
+  const { list } = finalRecipients();
+  const n = C.lastDry ? C.lastDry.count : list.length;
+  if (!n) return;
+  if (!confirm(`לשלוח את "${C.tpl.name}" ל-${n} נמענים?\nהודעות תבנית עולות כסף לפי התעריף של Meta.`)) return;
+  $('cGo').disabled = true; $('cGo').hidden = true; $('cTestBtn').disabled = true;
+  const r = await campInvoke({ action: 'create', template: C.tpl.name, language: C.tpl.language, skip_received: C.skip,
+    limit: C.limit, source: C.src, name: C.name, recipients: list });
+  if (!r || !r.ok) { toast((r && r.error) || 'לא הצלחתי ליצור את השליחה'); $('cGo').disabled = false; $('cGo').hidden = false; $('cTestBtn').disabled = false; return; }
+  runCampaign(r.id, r.count);
+}
+
+async function runCampaign(id, total) {
+  C.running = { id, stop: false };
+  setView('camp');
+  let box = $('cProgress');
+  if (!box) { await openCampHome(); $('campBody').insertAdjacentHTML('afterbegin', '<div class="sec" id="cProgress"></div>'); box = $('cProgress'); }
+  let sent = 0, failed = 0, left = total || 0;
+  const paint = (msg) => {
+    const all = (sent + failed + left) || total || 0;
+    const pct = all ? Math.round((sent + failed) / all * 100) : 0;
+    box.innerHTML = `<div class="count-box">
+      <div class="row-between"><span>${msg}</span><span>${pct}%</span></div>
+      <div class="bar" style="margin:8px 0"><i style="width:${pct}%"></i></div>
+      נשלחו: <b>${sent}</b> · נכשלו: ${failed} · נותרו: ${left}</div>
+      ${C.running ? '<button class="btn-sec" id="cStop" style="width:100%;margin-top:10px">עצירה</button>' : ''}`;
+    const st = $('cStop'); if (st) st.onclick = () => { C.running.stop = true; st.disabled = true; st.textContent = 'עוצר אחרי המנה הנוכחית…'; };
+  };
+  paint('שולח… אל תסגור את המסך עד הסוף');
+  let fails = 0;
+  while (C.running && !C.running.stop) {
+    const r = await campInvoke({ action: 'run', id });
+    if (!r) break;
+    if (!r.ok && r.sent === undefined) {
+      if (++fails >= 3) { toast(r.error || 'השליחה נעצרה'); break; }
+      await new Promise(res => setTimeout(res, 2000)); continue;
+    }
+    fails = 0;
+    sent += r.sent || 0; failed += r.failed || 0; left = r.left || 0;
+    if (!r.ok) { C.running = null; paint('⚠️ השליחה נעצרה: ' + (r.error || '')); toast(r.error || 'השליחה נעצרה'); return; }
+    if (r.done || !left) { C.running = null; paint('✅ השליחה הסתיימה'); setTimeout(openCampHome, 2500); loadThreads(); return; }
+    paint('שולח… אל תסגור את המסך עד הסוף');
+  }
+  if (C.running && C.running.stop) await campInvoke({ action: 'pause', id });
+  C.running = null;
+  paint(left ? `נעצר. נותרו ${left} – אפשר להמשיך מרשימת השליחות` : 'הסתיים');
+  loadThreads();
+}
+</script>
+
 </body>
 </html>
