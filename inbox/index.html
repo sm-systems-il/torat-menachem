@@ -189,6 +189,10 @@ body.v-camp #listPane,body.v-camp #chatPane,body.v-camp #infoPane{display:none} 
 .fails div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
 .linkbtn{border:0;background:none;color:var(--teal);font-weight:700;padding:0;text-decoration:underline;font-size:13px}
 
+.credit{margin:0;text-align:center;font-size:10px;letter-spacing:.3px;opacity:.5}
+#login{position:relative}
+.login-credit{position:absolute;inset-inline:0;bottom:max(10px,env(safe-area-inset-bottom));color:#d7ecec}
+.list-credit{flex:none;padding:6px 0 max(6px,env(safe-area-inset-bottom));color:var(--muted);border-top:1px solid var(--line);background:#fff}
 #toast{position:fixed;inset-inline:0;bottom:24px;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 </style>
 </head>
@@ -212,6 +216,7 @@ body.v-camp #listPane,body.v-camp #chatPane,body.v-camp #infoPane{display:none} 
       <p class="small">גישה למורשים בלבד</p>
     </form>
   </div>
+  <p class="credit login-credit">נבנה ע"י SC פיתוח · 2026</p>
 </main>
 
 <!-- ===== הממשק ===== -->
@@ -242,6 +247,7 @@ body.v-camp #listPane,body.v-camp #chatPane,body.v-camp #infoPane{display:none} 
     </div>
     <div id="offline" class="banner closed" hidden>מתחבר לעדכונים בזמן אמת…</div>
     <div id="threads" role="list"></div>
+    <p class="credit list-credit">נבנה ע"י SC פיתוח · 2026</p>
   </section>
 
   <section id="chatPane" aria-label="שיחה">
@@ -538,7 +544,7 @@ function renderThreads() {
     $('threads').innerHTML = `<p class="empty">${S.threads.length ? 'לא נמצאו שיחות' : 'עדיין אין הודעות'}</p>`;
     return;
   }
-  $('threads').innerHTML = list.slice(0, 600).map(t => {
+  $('threads').innerHTML = (list.slice(0, 600).map(t => {
     const n = nameOf(t);
     return `<button class="th${t.unread ? ' unread' : ''}${S.cur && S.cur.phone === t.phone ? ' active' : ''}" data-p="${esc(t.phone)}" role="listitem">
       <span class="av" aria-hidden="true">${esc(initials(n))}</span>
@@ -546,7 +552,7 @@ function renderThreads() {
         <span class="th-line"><span class="th-name">${esc(n)}</span>${tagHtml(t)}<span class="th-time">${shortTime(t.last_at)}</span></span>
         <span class="th-line"><span class="th-prev">${esc(preview(t))}</span>${t.unread ? `<span class="badge" aria-label="${t.unread} לא נקראו">${t.unread}</span>` : ''}</span>
       </span></button>`;
-  }).join('');
+  }).join('')) + '';
 }
 $('threads').addEventListener('click', e => {
   const b = e.target.closest('.th'); if (!b) return;

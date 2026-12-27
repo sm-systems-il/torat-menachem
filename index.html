@@ -197,6 +197,10 @@
   /* הדף כבר כהה מטבעו: מצהירים על תמיכה במצב כהה כדי שדפדפנים (סמסונג/כרום) לא "יחשיכו" אותו בכוח */
   @media (prefers-color-scheme: dark){ html{background:var(--teal-dd)} }
   /* ---- דף מחכים לך ---- */
+  .credit{margin:0;padding:4px 0 10px;text-align:center;font-size:10px;letter-spacing:.3px;opacity:.45}
+  .tp .credit{color:var(--gold-txt);margin-top:auto;padding-top:14px}
+  .tp:not([hidden]){display:flex;flex-direction:column}
+  .tp-yechi{padding-bottom:12px !important}
   .tp{min-height:100vh;min-height:100dvh;padding-bottom:10px}
   .tp .hero{padding-top:44px}
   .tp-title{font-size:clamp(58px,17vw,90px);margin-top:26px;
@@ -282,6 +286,7 @@
       <div id="app"><div class="card"><div class="spinner" aria-label="טוען"></div></div></div>
     </div>
     <p class="yechi">יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד</p>
+    <p class="credit">נבנה ע"י SC פיתוח · 2026</p>
   </section>
 </div>
 <!-- דף "מחכים לך" -->
@@ -308,6 +313,7 @@
   <hr class="dash">
   <p class="tp-sign">להתראות בשמחה,<br><b>ישיבת תומכי תמימים תורת מנחם נתניה</b></p>
   <p class="yechi tp-yechi">יחי אדוננו מורנו ורבינו מלך המשיח לעולם ועד</p>
+  <p class="credit">נבנה ע"י SC פיתוח · 2026</p>
 </div>
 
 <!-- קישוט זהב ליד הלוגו -->
