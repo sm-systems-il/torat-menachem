@@ -366,6 +366,32 @@ async function api(data){
   if (!res.ok) throw new Error("http " + res.status);
   return res.json();
 }
+// ---- שליחת אישור ברקע: נשמר בדפדפן עד שהשרת מאשר, ונשלח שוב אם נכשל ----
+const PENDING_KEY = "tm_pending_rsvp";
+function readPending(){ try { return JSON.parse(localStorage.getItem(PENDING_KEY) || "[]"); } catch { return []; } }
+function writePending(list){ try { localStorage.setItem(PENDING_KEY, JSON.stringify(list)); } catch {} }
+function queueRsvp(data){
+  const item = { data, key: Date.now() + "-" + Math.random().toString(36).slice(2, 7) };
+  writePending(readPending().concat(item));
+  sendPending(item, 0);
+}
+async function sendPending(item, attempt){
+  try {
+    if (!CONFIG.API_URL) await demoApi(item.data);
+    else {
+      const res = await fetch(CONFIG.API_URL + "?" + new URLSearchParams(item.data), { redirect:"follow", keepalive:true });
+      if (!res.ok) throw new Error("http " + res.status);
+      const r = await res.json();
+      if (!r.ok && r.error !== "not_found") throw new Error(r.error);
+    }
+    writePending(readPending().filter(x => x.key !== item.key));
+  } catch (e) {
+    if (attempt < 4) setTimeout(() => sendPending(item, attempt + 1), [1500, 4000, 10000, 30000][attempt]);
+  }
+}
+// אישור שלא הגיע לשרת בפעם הקודמת (למשל אין קליטה) נשלח שוב בכניסה הבאה
+readPending().forEach(item => sendPending(item, 2));
+
 function demoApi(data){
   return new Promise(r => setTimeout(() => {
     if (data.action === "lookup") r(VALID_ID ? { ok:true, name:"ישראל", previous:null } : { ok:false, error:"not_found" });
@@ -397,14 +423,10 @@ function renderForm(){
       if (nm.length < 2) { err.textContent = "נא למלא שם מלא"; return; }
       data.name = nm; state.name = nm.split(" ")[0];
     }
-    send.disabled = true; send.textContent = "שולח…";
-    try {
-      const r = await api(data); if (!r.ok) throw new Error(r.error);
-      state.previous = { status:"מגיע", count:1 };
-      showThanks();
-    } catch (e) {
-      send.disabled = false; send.textContent = "אגיע בע״ה"; err.textContent = "משהו השתבש. נסה שוב בעוד רגע.";
-    }
+    // מציגים את דף התודה מיד, והשליחה לגיליון ממשיכה ברקע (עם ניסיונות חוזרים)
+    state.previous = { status:"מגיע", count:1 };
+    queueRsvp(data);
+    showThanks();
   });
 }
 
@@ -416,14 +438,25 @@ function showThanks(){
 }
 
 (async function init(){
+  // קישור אישי: מציגים את הכפתור מיד, והשם נטען ברקע
+  state.known = VALID_ID;
+  renderForm();
   if (VALID_ID) {
     try {
       const r = await api({ action:"lookup", id: ID });
-      if (r.ok) { state.known = true; state.name = r.name || ""; state.previous = r.previous || null; }
+      if (r.ok) {
+        state.name = r.name || "";
+        if (!(state.previous && state.previous.status === "מגיע")) {   // אם כבר לחץ בינתיים – לא לדרוס
+          state.previous = r.previous || null;
+          if (document.getElementById("thanksPage").hidden) renderForm();
+        }
+        if (state.name) {
+          document.getElementById("greet").innerHTML = `<span class="nm"><b>${esc(state.name)}</b></span>, בוגר יקר!`;
+          const tp = document.getElementById("tpName"); if (tp) tp.textContent = state.name + " היקר,";
+        }
+      } else { state.known = false; renderForm(); }   // קוד לא מוכר – מציגים שדה שם
     } catch (e) {}
   }
-  if (state.name) document.getElementById("greet").innerHTML = `<span class="nm"><b>${esc(state.name)}</b></span>, בוגר יקר!`;
-  renderForm();
 })();
 </script>
 </body>
