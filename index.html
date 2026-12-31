@@ -376,8 +376,7 @@ function demoApi(data){
 function renderForm(){
   const done = state.previous && state.previous.status === "מגיע";
   const extra = state.known ? "" : `
-      <div class="field"><label for="nm">שם מלא</label><input id="nm" type="text" autocomplete="name" maxlength="80"></div>
-      <div class="field"><label for="ph">טלפון</label><input id="ph" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" style="text-align:right"></div>`;
+      <div class="field"><label for="nm">שם מלא</label><input id="nm" type="text" autocomplete="name" maxlength="80"></div>`;
   $app.innerHTML = `
     <form class="card" id="f" novalidate>
       ${done ? `<p class="done-note">✓ כבר אישרת הגעה</p>` : ""}
@@ -394,10 +393,9 @@ function renderForm(){
     const data = { action:"rsvp", status:"מגיע", count:1 };
     if (state.known) data.id = ID;
     else {
-      const nm = document.getElementById("nm").value.trim(), ph = document.getElementById("ph").value.trim();
+      const nm = document.getElementById("nm").value.trim();
       if (nm.length < 2) { err.textContent = "נא למלא שם מלא"; return; }
-      if (ph.replace(/\D/g,"").length < 9) { err.textContent = "נא למלא מספר טלפון"; return; }
-      data.name = nm; data.phone = ph; state.name = nm.split(" ")[0];
+      data.name = nm; state.name = nm.split(" ")[0];
     }
     send.disabled = true; send.textContent = "שולח…";
     try {
